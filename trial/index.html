@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Plan Tooling · One-room electrical trial</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="trial.css">
+</head>
+<body>
+<header class="screen">
+  <b class="logo">Plan Tooling</b><span class="tag">One-room electrical trial</span><button id="restart" hidden>Start over</button>
+  <ol id="steps"><li>Plan</li><li>Mark the room</li><li>Changes</li><li>Hand off</li></ol>
+</header>
+
+<main class="screen">
+  <section id="start">
+    <h1>Change one room, one step at a time</h1>
+    <p class="lead">Upload a plan and mark the room. Your own AI suggests one outlet or light change, this page checks it, and you decide.</p>
+    <div class="row"><button id="pick" class="solid">Choose a plan</button><span class="muted">PDF, JPG, PNG or WebP up to 24 MB</span></div>
+    <input id="file" type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+    <p>No plan handy? Try a <button class="link" data-sample="bathroom">sample bathroom</button> or <button class="link" data-sample="bedroom">sample bedroom</button>.</p>
+    <p class="muted">Homes only. Checks use selected rules from the 2023 National Electrical Code and no state or city changes. Your plan stays in this browser tab, so closing the tab erases your work.</p>
+  </section>
+
+  <section id="work" hidden>
+    <div id="left">
+      <div id="tools" class="row">
+        <label id="pageBox" hidden>Page <select id="page"></select></label>
+        <button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="whole">Whole page</button><button id="fit" hidden>Fit room</button>
+        <span id="hint" role="status"></span>
+      </div>
+      <div id="scroll"><svg id="view" role="img" aria-label="Your plan"></svg></div>
+      <p class="key muted"><i class="k old"></i>Already there <i class="k new"></i>Approved <i class="k maybe"></i>Waiting for you <i class="k gone"></i>Removed</p>
+    </div>
+    <div id="right" aria-live="polite"></div>
+  </section>
+</main>
+<article id="packet" hidden></article>
+<div id="toast" role="alert" hidden></div>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
