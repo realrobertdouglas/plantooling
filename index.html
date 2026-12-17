@@ -702,9 +702,8 @@ body:has(#landing:not([hidden])) header {border-color:#e3e6e9}
 }
 @media(max-width:379px){
 }
-#reviewTitle {font-size:clamp(35px,4.45vw,67px);line-height:1.05}
+#reviewTitle {font-size:clamp(35px,4.45vw,67px);line-height:1.05;margin-bottom:clamp(26px,2.6vw,40px)}
 #firstLook {max-width:min(94%,530px)}
-#firstLook .intro {max-width:100%;margin:20px 0 25px;font-size:clamp(17px,1.45vw,21px);line-height:1.48}
 .startEdit,.sampleHead,.changeBox,.editIdeas,.planChecks {display:flex;align-items:center;gap:12px}
 .startEdit button {min-height:56px;font-size:clamp(15px,1.26vw,18px);border-radius:13px;flex:1 auto;padding-inline:10px}
 .startEdit .solid {flex-grow:2;box-shadow:0 4px 8px #1546c21a}
@@ -737,7 +736,6 @@ body:has(#landing:not([hidden])) header {border-color:#e3e6e9}
 @media(max-width:820px){
  #reviewTitle {font-size:clamp(33px,9.35vw,60px)}
  #firstLook {max-width:none}
- #firstLook .intro {margin:15px 0 20px}
  #sampleEdit {margin-top:24px;padding-top:12px}
 }
 @media(max-width:490px){
@@ -763,8 +761,7 @@ body:has(#landing:not([hidden])) header {border-color:#e3e6e9}
 <section class="frontReview wrap" aria-labelledby="reviewTitle" data-stage="0">
  <div class="frontCopy">
   <div id="firstLook">
-   <h1 id="reviewTitle">What do you want <br>to <em>change?</em></h1>
-   <p class="intro">Tell the drafting assistant what to change. Preview the new layout and get a clean set of PDF plans for your contractor to review.</p>
+   <h1 id="reviewTitle">Do what you want <br>with <em>your plans</em></h1>
    <div class="startEdit">
     <button class="solid" id="shareDrawings" onclick="openPlan()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></svg>Start with my plans</button>
     <button onclick="openGuided('manual')">Enter room size</button>
