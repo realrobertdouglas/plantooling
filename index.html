@@ -271,6 +271,7 @@ body.inFlow nav .removeSm,body.inFlow nav .dark{display:none}
 #planFlow #agentBody>div+div{margin-top:15px}
 #planFlow #agentTry{display:none}
 #planFlow #agentGuide{font-size:15px}
+#flowAgentSlot.sampleRoom #agentGuide{display:none}
 #planFlow #drafter{padding:17px}
 #planFlow #drafter button{font-size:14px;padding:7px 9px}
 #planFlow #agentChat{max-height:210px}
@@ -3939,6 +3940,7 @@ window.addEventListener('hashchange',incomingLink);
 let planURL='',isPDF=false,planPage='chooseSource',priorPage='',points=[],planMode=false,planIndex=0,planVersion=0,flowRemember=null;
 let roomSource='';
 const flowPages=['chooseSource','measurePlan','marks','flowLocations','flowTrades','flowSummary','flowAside','pdfPick','projectMatch','projectSetup','guidedReview'];
+const defaultDraftHint=$('agentText').placeholder;
 const flowAgentHome=$('drafter').parentNode,previewPiece=$('previewActions').parentNode;
 function calmScroll(el){
  const smooth=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3952,6 +3954,7 @@ function restoreStudio(){
  if(pairing)endChat();
  if(pendingDraft)clearPreview();stopAsk();
  planMode=false;document.body.classList.remove('inFlow');$('planFlow').hidden=true;$('previewActions').parentNode===previewPiece&&$('agentCompare').append(previewPiece);
+ $('agentText').placeholder=defaultDraftHint;
  flowAgentHome.insertBefore($('drafter'),$('roomGrid'));$('resumeDrawing').hidden=!roomSource;$('leaveGuide').hidden=true;
 }
 function openPlan(){
@@ -3993,6 +3996,9 @@ function showStep(page){
  const heading=incoming.querySelector('h1,h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(page==='flowSummary')$('guideConnect').textContent='built-in commands';
  if(page==='flowAside'){
+  const sampleRoom=roomSource==='sample';
+  $('flowAgentSlot').classList.toggle('sampleRoom',sampleRoom);
+  $('agentText').placeholder=sampleRoom?'Add two lights':defaultDraftHint;
   $('flowAgentSlot').append($('drafter'));
   if(!narrow)$('agentText').focus({preventScroll:true});
  }
