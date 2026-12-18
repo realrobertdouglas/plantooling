@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "circuits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["outlets", "bath", "appliance", "outdoor", "lights", "smoke"] },
+          "amps": { "type": "integer", "enum": [15, 20, 30, 40, 50] },
+          "volts": { "type": "integer", "enum": [120, 240] },
+          "ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["name", "type", "amps", "volts", "ids"],
+        "additionalProperties": false
+      }
+    },
+    "switches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "controls": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["id", "controls"],
+        "additionalProperties": false
+      }
+    },
+    "questions": { "type": "array", "items": { "type": "string" } },
+    "check": { "type": "array", "items": { "type": "string" } },
+    "assumptions": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["circuits", "switches", "questions", "check", "assumptions"],
+  "additionalProperties": false
+}

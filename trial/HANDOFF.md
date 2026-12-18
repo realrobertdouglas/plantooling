@@ -2,6 +2,8 @@
 
 Last updated 2026-12-17. Branch `one-room-trial`. Nothing here is on the live site.
 
+> **Read [`lines/HANDOFF.md`](../lines/HANDOFF.md) first.** After trying this trial, the owner chose a different direction: upload a whole plan with the fixtures already on it, and get a drafted, checked set of circuits back. That handoff explains the plan, and it replaces the "Suggested next steps" below. This file stays for the parts of the trial that get reused there, such as opening PDFs and saving in the browser.
+
 ## The goal
 
 Someone uploads a set of plans and says what they want changed. Their own AI turns that into changes, one at a time. The site checks each change against plumbing, electrical and HVAC rules. The person approves it, and the result goes to an architect or tradesperson who can do the work.
