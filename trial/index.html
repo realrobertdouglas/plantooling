@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="screen">
-  <b class="logo">Plan Tooling</b><span class="tag">One-room electrical trial</span><button id="restart" hidden>Start over</button>
+  <b class="logo">Plan Tooling</b><span class="tag">One-room electrical trial</span><button id="restart" hidden>Close this plan</button><span id="saved" role="status"></span>
   <ol id="steps"><li>Plan</li><li>Mark the room</li><li>Changes</li><li>Hand off</li></ol>
 </header>
 
@@ -21,7 +21,8 @@
     <div class="row"><button id="pick" class="solid">Choose a plan</button><span class="muted">PDF, JPG, PNG or WebP up to 24 MB</span></div>
     <input id="file" type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
     <p>No plan handy? Try a <button class="link" data-sample="bathroom">sample bathroom</button> or <button class="link" data-sample="bedroom">sample bedroom</button>.</p>
-    <p class="muted">Homes only. Checks use selected rules from the 2023 National Electrical Code and no state or city changes. Your plan stays in this browser tab, so closing the tab erases your work.</p>
+    <div id="saves" hidden><h2>Your saved plans</h2><ul id="saveList" class="marks"></ul></div>
+    <p class="muted">Homes only. Checks use selected rules from the 2023 National Electrical Code and no state or city changes. Your plan and changes are saved in this browser on this device, and nowhere else. Anyone using this browser can open them, and clearing its data erases them. Print the hand-off to keep a copy.</p>
   </section>
 
   <section id="work" hidden>

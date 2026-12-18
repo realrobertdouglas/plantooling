@@ -25,6 +25,7 @@ input:not([type=checkbox]),select,textarea{border:1px solid #c1cee0;border-radiu
 .field input,.field select,.field textarea,textarea{display:block;width:100%;margin-top:4px}textarea{resize:vertical;font-size:15px}
 .mono{font:12.5px/1.45 ui-monospace,Menlo,monospace}
 .marks{list-style:none;margin:8px 0;padding:0;font-size:14px}.marks li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #e6ecf4}
+.marks li>.row{flex-wrap:nowrap}#saves{margin:26px 0}#saveList li{align-items:center;padding:10px 0}#saved{font-size:14px;color:#07573d}#saved.bad{color:#8f2614;font-weight:600}
 .card{border:1px solid #cfdae8;border-radius:10px;padding:14px;margin:14px 0}.card.bad{border-color:#d77a6c;background:#fff8f6}.card.good{border-color:#6d94ea;background:#f7faff}.card.ask{border-color:#d3a33a;background:#fffbf0}
 .card h3{margin-top:0}.card ul{padding-left:20px;margin:6px 0}
 .checks{list-style:none;padding:0!important;margin:10px 0;font-size:14px}.checks li{padding:7px 0;border-top:1px solid #e1e8f2}.checks b{display:block}

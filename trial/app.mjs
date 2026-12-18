@@ -1,5 +1,6 @@
 // The trial page: upload, mark the room, then one checked change at a time.
 import * as P from './plan.mjs';
+import * as S from './saves.mjs';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -8,14 +9,18 @@ const TOOLS = { door: 'Door', outlet: 'Outlet', light: 'Ceiling light', sink: 'S
 const RESULT = { pass: 'Passed', fail: 'Not allowed', pro: 'A pro must confirm', existing: 'Already a problem' };
 
 let src, plan, pxPerFt, origin, stage, points, proposal, crop, zoom, doc, loading = 0;
-let form, tool, shape, confirmed, request, answer, prompt, promptFor, card;
+let form, tool, shape, confirmed, request, answer, prompt, promptFor, card, slot;
 function reset() {
   if (src) URL.revokeObjectURL(src.url);
   doc?.destroy?.(); doc = null;
   src = plan = pxPerFt = origin = proposal = card = null; points = []; crop = null; zoom = 1;
   form = { type: '', name: '', place: '' }; tool = 'door'; shape = 'box'; confirmed = false; request = answer = prompt = promptFor = '';
+  // Where this plan is saved. `rev` counts its saves; `image` and `last` are what is already stored.
+  slot = { id: P.newSession(), rev: 0, image: null, last: '', state: '', sample: false };
 }
 reset();
+// Drops a plan or page that is still opening, so it can't land on top of what comes next.
+function stopOpening() { $('pick').disabled = $('page').disabled = false; return ++loading }
 
 let toastTimer;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 5000) }
@@ -25,11 +30,14 @@ async function copy(text, box) {
 }
 
 // ---------- opening a plan ----------
-async function setImage(canvas) {
+async function toPicture(canvas) {
   const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
   if (!blob) throw Error('empty image');
+  return { blob, w: canvas.width, h: canvas.height };
+}
+function usePicture({ blob, w, h }) {
   if (src) URL.revokeObjectURL(src.url);
-  src = { url: URL.createObjectURL(blob), w: canvas.width, h: canvas.height };
+  src = { blob, url: URL.createObjectURL(blob), w, h };
 }
 async function openPage(pdf, n) {
   const page = await pdf.getPage(n), size = page.getViewport({ scale: 1 });
@@ -44,7 +52,7 @@ async function open(file) {
   if (!file) return;
   const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (file.size > 24e6 || !(pdf || /^image\/(jpeg|png|webp)$/.test(file.type))) return toast('Choose a PDF, JPG, PNG or WebP up to 24 MB.');
-  const mine = ++loading; $('pick').disabled = true; toast('Opening your plan…');
+  const mine = stopOpening(); $('pick').disabled = true; toast('Opening your plan…');
   let opened = null;
   try {
     let canvas, pages = 1;
@@ -59,8 +67,9 @@ async function open(file) {
       canvas = document.createElement('canvas'); canvas.width = Math.round(bitmap.width * k); canvas.height = Math.round(bitmap.height * k);
       const g = canvas.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height); g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     }
+    const picture = await toPicture(canvas);
     if (mine !== loading) { opened?.destroy(); return }
-    reset(); doc = opened; await setImage(canvas);
+    reset(); doc = opened; usePicture(picture);
     $('page').replaceChildren(...Array.from({ length: pages }, (_, i) => new Option(`${i + 1} of ${pages}`, i + 1)));
     $('toast').hidden = true; go('scale');
   } catch { opened?.destroy(); if (mine === loading) toast('This plan could not be opened. Try an unlocked PDF or an image.') }
@@ -69,9 +78,9 @@ async function open(file) {
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; open(f) };
 $('page').onchange = async e => {
-  const mine = ++loading; $('page').disabled = true;
-  try { const c = await openPage(doc, +e.target.value); if (mine !== loading) return; await setImage(c); points = []; pxPerFt = plan = null; go('scale') }
-  catch { toast('That page could not be opened.') } finally { $('page').disabled = false }
+  const mine = stopOpening(); $('page').disabled = true;
+  try { const picture = await toPicture(await openPage(doc, +e.target.value)); if (mine !== loading) return; usePicture(picture); points = []; pxPerFt = plan = null; go('scale') }
+  catch { if (mine === loading) toast('That page could not be opened.') } finally { if (mine === loading) $('page').disabled = false }
 };
 
 const SAMPLES = {
@@ -79,7 +88,7 @@ const SAMPLES = {
   bedroom: { type: 'bedroom', name: 'Bedroom 2', w: 14, h: 12, door: ['W3', 1, 4], fixtures: [], outlets: [['W1', 5], ['W1', 11], ['W2', 8], ['W3', 8], ['W4', 7]], lights: [[7, 6]] }
 };
 async function sample(key) {
-  const s = SAMPLES[key], k = 60, m = 4 * k, c = document.createElement('canvas'), g = c.getContext('2d');
+  const mine = stopOpening(), s = SAMPLES[key], k = 60, m = 4 * k, c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = s.w * k + 2 * m; c.height = s.h * k + 2 * m;
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.translate(m, m); g.strokeStyle = g.fillStyle = '#23364f';
   g.lineWidth = 14; g.strokeRect(-7, -7, s.w * k + 14, s.h * k + 14);
@@ -89,13 +98,70 @@ async function sample(key) {
   for (const [kind, f] of s.fixtures) { g.strokeRect(f.x * k, f.y * k, f.w * k, f.h * k); g.fillText(kind.toUpperCase(), (f.x + f.w / 2) * k, (f.y + f.h / 2) * k + 7) }
   g.fillText(s.name.toUpperCase(), s.w * k / 2, s.h * k * .72); g.fillText(`${s.w}'-0"`, s.w * k / 2, -100);
   g.save(); g.translate(-205, s.h * k / 2); g.rotate(-Math.PI / 2); g.fillText(`${s.h}'-0"`, 0, 0); g.restore();
-  ++loading; reset(); await setImage(c);
+  const picture = await toPicture(c); if (mine !== loading) return;
+  reset(); usePicture(picture); slot.sample = true; $('toast').hidden = true;
   pxPerFt = k; origin = { x: m, y: m }; form = { type: s.type, name: s.name, place: '' };
   plan = P.startPlan({ ...form, outline: [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].map(([x, y]) => ({ x, y })) });
   P.markDoor(plan, ...s.door); s.fixtures.forEach(f => P.markFixture(plan, ...f)); s.outlets.forEach(o => P.markOutlet(plan, ...o)); s.lights.forEach(l => P.markLight(plan, ...l));
   fitRoom(); go('marks');
 }
 document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => sample(b.dataset.sample));
+
+// ---------- saving ----------
+let writing = Promise.resolve(), waiting = 0, typing;
+// Called after every step. Saves start once the room is outlined, or for a sample
+// room once the customer starts making changes. A suggestion that is still waiting is
+// kept as the pasted answer, so it is checked again instead of trusted.
+function save() {
+  clearTimeout(typing); typing = null;
+  const to = slot, picture = src;
+  if (!plan || to.state === 'conflict' || to.sample && stage === 'marks') return showSaveState();
+  // A copy, because the live plan can change again before the browser has written this one.
+  const data = JSON.stringify({ plan, pxPerFt, origin, form, confirmed, stage, request, answer, prompt, promptFor, w: picture.w, h: picture.h });
+  if (data === to.last) return showSaveState();
+  to.last = data; waiting++; showSaveState();
+  writing = writing.then(async () => {
+    if (to.state === 'conflict') return;
+    const rev = await S.writeSave(to.id, to.rev, JSON.parse(data), to.image === picture.blob ? null : picture.blob);
+    if (rev === null) { to.state = 'conflict'; return }
+    // Ask the browser not to clear saved plans when it runs low on space.
+    if (rev === 1) navigator.storage?.persist?.().catch(() => {});
+    to.rev = rev; to.image = picture.blob; to.state = 'saved';
+  }).catch(() => { to.state = 'failed'; to.last = '' }).then(() => { waiting--; showSaveState() });
+}
+function saveSoon() { clearTimeout(typing); typing = setTimeout(save, 400) }
+function showSaveState() {
+  const bad = { conflict: 'Not saving: this plan was changed or deleted in another tab. Close it and open it again.', failed: 'Not saved: this browser is out of space or blocks saving. Print the hand-off before you close this tab.' }[slot.state];
+  $('saved').textContent = !stage || !plan ? '' : bad || (slot.state === 'saved' ? 'Saved in this browser' : '');
+  $('saved').classList.toggle('bad', !!bad);
+}
+async function showSaves() {
+  let all = []; try { all = await S.listSaves() } catch { /* saving is blocked here; the page still works */ }
+  $('saves').hidden = !all.length;
+  $('saveList').innerHTML = all.map(r => {
+    const ok = r.format === S.SAVE_FORMAT, n = ok ? P.activeChanges(r.plan).length : 0, name = ok ? r.plan.room.name || P.ROOM_TYPES[r.plan.room.type] : 'Saved plan';
+    return `<li><span><b>${esc(name)}</b><br><span class="muted">${ok ? `${n} approved change${n === 1 ? '' : 's'}` : 'Made with another version of this page, so it can’t be opened'} · saved ${esc(new Date(r.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))}</span></span>
+     <span class="row">${ok ? `<button data-open="${esc(r.id)}" aria-label="Continue ${esc(name)}">Continue</button>` : ''}<button class="link" data-delete="${esc(r.id)}" aria-label="Delete ${esc(name)}">Delete</button></span></li>`;
+  }).join('');
+  $('saveList').querySelectorAll('[data-open]').forEach(b => b.onclick = () => resume(b.dataset.open));
+  $('saveList').querySelectorAll('[data-delete]').forEach(b => b.onclick = async () => {
+    if (!confirm('Delete this saved plan and its changes? This can’t be undone.')) return;
+    try { await S.deleteSave(b.dataset.delete) } catch { toast('That plan could not be deleted.') }
+    showSaves();
+  });
+}
+async function resume(id) {
+  const mine = stopOpening(); let found = null;
+  try { found = await S.loadSave(id) } catch { /* reported below */ }
+  if (mine !== loading) return;
+  if (!found) { toast('That plan could not be opened.'); return showSaves() }
+  const { record: r, image: blob } = found;
+  reset(); usePicture({ blob, w: r.w, h: r.h });
+  ({ plan, pxPerFt, origin, form, confirmed, request, answer, prompt, promptFor } = r);
+  const { rev, format, savedAt, id: _, ...data } = r;
+  slot = { id, rev, image: blob, last: JSON.stringify(data), state: 'saved', sample: false };
+  $('toast').hidden = true; fitRoom(); go(r.stage);
+}
 
 // ---------- drawing ----------
 const px = p => ({ x: origin.x + p.x * pxPerFt, y: origin.y + p.y * pxPerFt });
@@ -197,6 +263,7 @@ const HINTS = {
 };
 function go(next) { stage = next; points = []; render(); $('right').querySelector('h2')?.scrollIntoView({ block: 'nearest' }) }
 function render() {
+  save();
   const open = stage && stage !== 'packet';
   $('start').hidden = !!stage; $('work').hidden = !open; $('packet').hidden = stage !== 'packet';
   $('restart').hidden = !stage;
@@ -220,7 +287,7 @@ function scalePanel() {
     if (d < 20) return toast('Those two points are too close together. Pick a longer length.');
     pxPerFt = d / n; go('outline');
   };
-  on('ok', use); $('len').onkeydown = e => { if (e.key === 'Enter') use() }; on('again', restart);
+  on('ok', use); $('len').onkeydown = e => { if (e.key === 'Enter') use() }; on('again', leave);
 }
 function outlinePanel() {
   panel(`<h2>Outline the room</h2>
@@ -248,7 +315,7 @@ function marksPanel() {
    <p class="muted">The checks can only protect you from what is marked here.</p>`);
   $('right').querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; points = []; render() });
   $('right').querySelectorAll('[data-drop]').forEach(b => b.onclick = () => { const [l, i] = b.dataset.drop.split(':'); plan[l].splice(+i, 1); confirmed = false; render() });
-  $('sure').onchange = e => { confirmed = e.target.checked; $('ok').disabled = !confirmed };
+  $('sure').onchange = e => { confirmed = e.target.checked; $('ok').disabled = !confirmed; save() };
   on('ok', () => { P.confirmPlan(plan); go('changes') }); on('redo', () => { plan = null; crop = null; zoom = 1; go('outline') });
 }
 
@@ -275,8 +342,8 @@ function changesPanel() {
    <h3>Approved changes</h3>
    ${done.length ? `<ol>${done.map(h => `<li>${esc(P.describeChange(plan, h))}</li>`).join('')}</ol>` : '<p class="muted">None yet.</p>'}
    ${busy ? '' : `<div class="row">${done.length ? '<button id="undo">Undo the last one</button>' : ''}<button id="hand" ${done.length || plan.forPros.length ? '' : 'disabled'}>Prepare the hand-off</button></div>`}`);
-  if ($('request')) $('request').oninput = e => request = e.target.value;
-  if ($('answer')) $('answer').oninput = e => answer = e.target.value;
+  if ($('request')) $('request').oninput = e => { request = e.target.value; saveSoon() };
+  if ($('answer')) $('answer').oninput = e => { answer = e.target.value; saveSoon() };
   on('more', () => { request = plan.stillToDo; plan.stillToDo = ''; render(); $('request').focus() });
   on('make', () => {
     if (!request.trim()) return toast('Say what you want to change first.');
@@ -325,6 +392,14 @@ function packet() {
    <h2>Professional review</h2><dl><dt>Name</dt><dd>______________________________</dd><dt>License</dt><dd>______________________________</dd><dt>Date</dt><dd>______________________________</dd></dl>`;
   on('print', () => print()); on('back', () => go('changes')); scrollTo(0, 0);
 }
-function restart() { if (plan && !confirm('Start over? Your work on this plan will be lost.')) return; reset(); stage = null; render() }
-$('restart').onclick = restart;
-addEventListener('beforeunload', e => { if (plan) e.preventDefault() });
+const unsaved = () => !!plan && (!!typing || waiting > 0 || ['failed', 'conflict'].includes(slot.state));
+async function leave() {
+  if (typing) save();
+  await writing;
+  if (unsaved() && !confirm('Close this plan? Your latest work on it is not saved and will be lost.')) return;
+  stopOpening(); reset(); stage = null; render(); showSaves();
+}
+$('restart').onclick = leave;
+addEventListener('visibilitychange', () => { if (document.hidden && typing) save() });
+addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault() });
+showSaves();

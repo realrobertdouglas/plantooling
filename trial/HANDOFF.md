@@ -25,6 +25,8 @@ This branch adds a separate trial page in `trial/` that does the full loop for *
 4. The page checks the one change and draws it in blue. Approve, discard or undo.
 5. Print the hand-off: before and after drawings, approved changes, what passed, and what a professional must confirm.
 
+Plans save themselves in the customer's browser from the moment the room is outlined. The start page lists them, with Continue and Delete.
+
 The site's own files are unchanged. The trial only reuses `reader/v1/` (the PDF reader) and, in tests, `room-engine.js`.
 
 ## Run it
@@ -39,7 +41,7 @@ git fetch origin && git switch one-room-trial
 node trial/tests.mjs
 ```
 
-All 20 tests should pass. One of them runs 2,000 random rooms through both our outlet-spacing rule and the one inside `room-engine.js`, and checks that they agree.
+All 21 tests should pass. One of them runs 2,000 random rooms through both our outlet-spacing rule and the one inside `room-engine.js`, and checks that they agree.
 
 ```bash
 python3 -m http.server 4173 --bind 127.0.0.1
@@ -53,6 +55,7 @@ Run that from the repo root, then open http://127.0.0.1:4173/trial/. It must be 
 |---|---|
 | `trial/plan.mjs` | The core: plan record, change format, every check, approve and undo, and the prompt text. It has no page code, so it can be tested on its own. **Change rules here.** |
 | `trial/app.mjs` | The page: opening plans, clicking to mark the room, the change panel and the hand-off. |
+| `trial/saves.mjs` | Saved plans, in the browser's own storage (IndexedDB). Raise `SAVE_FORMAT` if a change to the plan record means older saved plans can't be opened. |
 | `trial/tests.mjs` | Tests for `plan.mjs`. |
 | `trial/index.html`, `trial/trial.css` | Page shell and styles. Marked `noindex`. |
 
@@ -77,10 +80,11 @@ A problem the room already had is shown but does not block a change, unless the 
 
 Tested:
 
-- The 20 automated tests.
+- The 21 automated tests.
 - Opening the site's 7-page sample PDF. A room was marked by hand and came out within an inch of the printed size.
 - The full loop in a browser: approve, undo, a refused answer, a correction, a question back to the customer, and a structural stop.
 - Printing the hand-off to PDF.
+- Saving, in the desktop app's built-in browser: reload, closing the tab, a PDF plan, undo after reopening, the same plan open in two tabs, blocked storage, and delete.
 - Prompts answered by fresh copies of Claude that had no other instructions. Once the prompt supplied technical defaults (GFCI, outlet height, light type), each returned one exact change. Two passed, and one was correctly blocked for breaking the spacing rule.
 
 Not tested:
@@ -88,12 +92,16 @@ Not tested:
 - ChatGPT, Gemini or other AIs.
 - Your own real plans.
 - Phones, beyond a quick look at the layout.
+- Saving in Safari and Firefox.
 
 ## Limits
 
 - Everything is marked by hand. The page does not find outlets or doors by itself, and it can't check what isn't marked.
-- Nothing is saved. Closing the tab loses the work.
-- Plans stay in the browser. The prompt the customer pastes does give their AI the room's measurements.
+- Plans are saved in one browser on one device. They don't follow the customer to another device, and clearing the browser's data erases them. Safari can also erase them after about a week without a visit. There is no backup file yet.
+- Anyone who uses the same browser can open the saved plans.
+- A suggestion waiting for approval is not saved as approved or checked. After reopening, the pasted answer is still there and has to be checked again.
+- After reopening a multi-page PDF, only the page in use is kept.
+- Plans are never uploaded. The prompt the customer pastes does give their AI the room's measurements.
 - Kitchen countertop outlets, switches, ceiling heights and circuits are not handled.
 
 ## Open questions for the owner
@@ -105,10 +113,9 @@ Not tested:
 
 1. Have a licensed electrician review the rules in `trial/plan.mjs`.
 2. Try the trial with a real plan and the customer's usual AI.
-3. Add saving, so a plan and its change history survive closing the tab.
-4. Make the trial the site's main path, and retire the duplicate flows in `index.html`.
-5. Add plumbing next, then HVAC. HVAC needs load figures that a 2D plan doesn't show.
-6. Later, add an MCP connection that uses the same change format. GitHub Pages can't host it, so it needs a server.
+3. Make the trial the site's main path, and retire the duplicate flows in `index.html`.
+4. Add plumbing next, then HVAC. HVAC needs load figures that a 2D plan doesn't show.
+5. Later, add an MCP connection that uses the same change format. GitHub Pages can't host it, so it needs a server.
 
 ## Cautions
 

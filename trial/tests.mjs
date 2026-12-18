@@ -102,6 +102,12 @@ test('undo restores the items but never reuses a version or a name', () => {
   assert.deepEqual(n.items, p.items); assert.equal(n.version, 3); assert.equal(P.readAnswer(n, JSON.stringify(a.change)).status, 'refused');
   assert.equal(P.approve(n, read(n, outlet())).items.at(-1).id, 'R6'); assert.equal(P.undo(n), n);
 });
+test('a saved plan works the same after it is opened again', () => {
+  const p = bedroom(), a = read(p, outlet()), back = structuredClone(JSON.parse(JSON.stringify(P.approve(p, a, 'please'))));
+  assert.equal(P.readAnswer(back, JSON.stringify(a.change)).status, 'refused');
+  const n = P.approve(back, read(back, outlet({ wall: 'W4', feet_along: 2 }))); assert.equal(n.version, 3); assert.equal(n.items.at(-1).id, 'R6');
+  assert.deepEqual(P.undo(P.undo(n)).items, p.items); assert.deepEqual(P.auditRoom(back), P.auditRoom(P.approve(p, a)));
+});
 test('questions and professional work never change the plan', () => {
   const p = bedroom();
   assert.equal(read(p, { action: 'ask_customer', question: 'Which wall?' }).status, 'question');
